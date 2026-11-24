@@ -28,6 +28,8 @@ Then:
 - One physical line per finding: never hard-wrap or indent continuation text; the display wraps it.
 - Basename only, unless two changed files share one.
 - Impact is a consequence ("`-n` deletes files"), not a restatement ("the guard is misplaced").
+  State it as what the author would see go wrong, in plain words, and name only the identifiers
+  the fix needs: a line the reader has to ask to have explained has failed.
 - Fix is the change ("move the guard above the loop"), not a direction ("review the dry-run logic").
 - No lead-in ("I noticed"), no hedge ("may", "consider"). Unverified findings say `unverified:` and stay.
 - One numbered flat list (`1.`), no severity headings. The number is the priority rank; the

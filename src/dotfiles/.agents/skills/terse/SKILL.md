@@ -31,7 +31,7 @@ skill's directory: read it when the output has findings, skip it otherwise.
 
 | Output | Budget |
 | --- | --- |
-| Review / report | verdict-first topline + 1 line per finding, and nothing else: no section headings, no finding counts, no assessment of the work's character. One `unverified:` line only when a required check couldn't run |
+| Review / report | verdict-first topline + 1 line per finding, and nothing else: no section headings, no finding counts, no assessment of the work's character |
 | PR description | `## Not fixed` (first, or absent) → `## What changed` → `## Review`; one line per item; GitHub already renders the diff and file list, so don't retype either |
 | PR review comment | finding lines only: no "overall looks good", no restating the diff |
 | Factual question | ≤ 3 lines |
