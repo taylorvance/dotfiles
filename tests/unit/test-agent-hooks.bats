@@ -99,26 +99,12 @@ EOF
     assert_allowed
 }
 
-@test "git -C is denied" {
-    run_bash 'git -C ~/dev/x status'
-    assert_denied "git -C"
-}
-
-@test "cd chained into git is denied" {
-    run_bash 'cd ~/dev/x && git status'
-    assert_denied "inline cd"
-    run_bash 'cd ~/dev/x; git log'
-    assert_denied "inline cd"
-}
-
-@test "cd chained into a non-git command is allowed" {
-    run_bash 'cd ~/dev/x && npm test'
+@test "rule words inside a quoted message or heredoc are allowed" {
+    run_bash 'git commit -m "stop using git checkout and git worktree add here"'
     assert_allowed
-}
-
-@test "mentions of checkout inside other commands are still denied as a word" {
-    # Documented false positive: the rule keys on the word after git
-    run_bash 'echo git checkout'
+    run_bash "$(printf 'git commit -F - <<%sEOF%s\nfix\n\n- git checkout and gh pr comment are gone\nEOF\ngit status' "'" "'")"
+    assert_allowed
+    run_bash "$(printf 'cat <<-EOF > f\n\tgit checkout x\n\tEOF\ngit checkout main')"
     assert_denied "git checkout"
 }
 
@@ -159,6 +145,19 @@ EOF
     assert_denied "exactly ~/dev/worktrees/<repo>/<slug>"
 }
 
+@test "quoted worktree path is allowed" {
+    run_bash 'git worktree add "$HOME/dev/worktrees/service/x" -b feat'
+    assert_allowed
+}
+
+@test "worktree path is not globbed against the hook's directory" {
+    mkdir -p "$TEST_DIR/globdir"
+    touch "$TEST_DIR/globdir/onlyfile"
+    cd "$TEST_DIR/globdir"
+    run_bash 'git worktree add *'
+    assert_denied "'*' is not under"
+}
+
 @test "other worktree subcommands are allowed" {
     run_bash 'git worktree list && git worktree remove ../x'
     assert_allowed
@@ -179,6 +178,11 @@ EOF
     run_bash 'git commit -m "fix" -m "Co-Authored-By: Claude <noreply@anthropic.com>"'
     assert_denied "attribution"
     run_bash 'git commit -F msg && echo "Claude-Session: https://claude.ai/code/session_x"'
+    assert_denied "attribution"
+}
+
+@test "attribution footer in a commit heredoc is denied" {
+    run_bash "$(printf 'git commit -F - <<EOF\nfix\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF')"
     assert_denied "attribution"
 }
 
@@ -224,6 +228,22 @@ EOF
     run_bash 'git switch -c feature-x'
     assert_allowed
     run_bash 'gh pr create --title "fix" --body x'
+    assert_allowed
+}
+
+@test "work config is parsed, never executed" {
+    local repo
+    repo=$(make_work_repo)
+    cat > "$AGENT_HOOKS_CONF" <<EOF
+touch "$TEST_DIR/ran"
+WORK_REMOTE_RE=\$(touch "$TEST_DIR/ran")
+WORK_BRANCH_RE="^tv/[a-z-]+\$"
+WORK_REMOTE_RE="github.com[:/]MyOrg/"
+EOF
+    run_bash 'git switch -c feature-x' "$repo"
+    assert_denied "branch name"
+    [ ! -e "$TEST_DIR/ran" ]
+    run_bash 'git switch -c tv/fix-thing' "$repo"
     assert_allowed
 }
 
@@ -488,8 +508,8 @@ EOF
 }
 
 @test "log: outside a repo the repo column is a dash" {
-    run_bash "git -C /tmp status"
-    assert_denied "git -C"
+    run_bash "git checkout main"
+    assert_denied "git checkout"
     [ "$(cut -f5 "$AGENT_HOOKS_LOG")" = "-" ]
 }
 
@@ -535,10 +555,10 @@ EOF
 @test "-s: counts by decision and rule, most frequent first" {
     run_bash "git checkout main"
     run_bash "git checkout dev"
-    run_bash "git -C /tmp status"
+    run_bash "gh pr comment 1 --body x"
     run "$HOOK" --stats
     [ "$status" -eq 0 ]
     [[ "${lines[0]}" == "Since "*", 3 lines" ]]
     [[ "${lines[1]}" =~ ^\ *2\ \ deny\ +git\ checkout$ ]]
-    [[ "${lines[2]}" =~ ^\ *1\ \ deny\ +git\ -C$ ]]
+    [[ "${lines[2]}" =~ ^\ *1\ \ deny\ +gh\ pr\ comment$ ]]
 }

@@ -37,9 +37,10 @@ fixed at the source. Allowed calls are not logged.
 
 Log: $LOG (override with \$AGENT_HOOKS_LOG)
 
-PreToolUse rules enforced on every machine (from ~/.agents/AGENTS.md):
+PreToolUse rules enforced on every machine (from ~/.agents/AGENTS.md). Rules
+about command shape skip quoted messages and heredoc bodies; the attribution
+and #N rules read them:
   git checkout            use git switch / git restore
-  git -C, cd ... && git   run plain git from the repository root
   git worktree add PATH   PATH must be ~/dev/worktrees/<repo>/<slug>, slug
                           [A-Za-z0-9-]+, never under a .claude/ path
   EnterWorktree name=...  Claude tool; creates under .claude/worktrees (use path=)
@@ -64,8 +65,10 @@ repository's origin URL matches WORK_REMOTE_RE:
   gh pr create            must pass --assignee WORK_PR_ASSIGNEE
 
 Config: $CONF (untracked; override with \$AGENT_HOOKS_CONF)
-  A shell fragment assigning any of WORK_REMOTE_RE, WORK_BRANCH_RE,
-  WORK_PR_TITLE_RE (POSIX EREs) and WORK_PR_ASSIGNEE (literal). Example:
+  KEY=value lines setting any of WORK_REMOTE_RE, WORK_BRANCH_RE,
+  WORK_PR_TITLE_RE (POSIX EREs) and WORK_PR_ASSIGNEE (literal). Parsed, never
+  sourced: one pair of surrounding quotes is stripped, nothing is expanded, and
+  other lines are ignored. Example:
     WORK_REMOTE_RE='github.com[:/]MyOrg/'
     WORK_BRANCH_RE='^tv/[A-Z][A-Z0-9]+-[0-9]+-[a-z0-9-]+\$'
     WORK_PR_TITLE_RE='[A-Z][A-Z0-9]+-[0-9]+'
@@ -139,15 +142,30 @@ nudge() {
 	exit 0
 }
 
-# Work-repo config is machine-local and optional.
+# Work-repo config is machine-local and optional. It is parsed, never sourced,
+# so an untracked file cannot run code on every tool call.
 WORK_REMOTE_RE=""
 WORK_BRANCH_RE=""
 WORK_PR_TITLE_RE=""
 WORK_PR_ASSIGNEE=""
-if [ -f "$CONF" ]; then
-	# shellcheck source=/dev/null
-	. "$CONF"
-fi
+load_conf() {
+	local line key val
+	while IFS= read -r line || [ -n "$line" ]; do
+		[[ "$line" =~ ^(WORK_[A-Z_]+)=(.*)$ ]] || continue
+		key=${BASH_REMATCH[1]}
+		val=${BASH_REMATCH[2]}
+		case "$val" in
+			\'*\' | \"*\") val=${val:1:${#val}-2} ;;
+		esac
+		case "$key" in
+			WORK_REMOTE_RE) WORK_REMOTE_RE=$val ;;
+			WORK_BRANCH_RE) WORK_BRANCH_RE=$val ;;
+			WORK_PR_TITLE_RE) WORK_PR_TITLE_RE=$val ;;
+			WORK_PR_ASSIGNEE) WORK_PR_ASSIGNEE=$val ;;
+		esac
+	done < "$CONF"
+}
+[ -f "$CONF" ] && load_conf
 
 is_work_repo() {
 	[ -n "$WORK_REMOTE_RE" ] || return 1
@@ -176,8 +194,11 @@ check_branch_name() {
 check_worktree_add() {
 	local rest="$1" path="" branch="" tok=""
 	rest=${rest%%[;&|]*}
+	# Split into words without globbing them against the hook's own directory
+	set -f
 	# shellcheck disable=SC2086
 	set -- $rest
+	set +f
 	while [ $# -gt 0 ]; do
 		tok=$1
 		shift
@@ -229,43 +250,92 @@ check_worktree_add() {
 	return 0
 }
 
+# The command minus prose: heredoc bodies are dropped, and a quoted string
+# becomes "" when it holds whitespace (a message) or loses its quotes when it is
+# one word (a path or branch name). $(...) inside a double-quoted string is
+# tracked, so quotes within it do not end the string. Command-shape rules match
+# this so words inside a commit message or PR body cannot trip them; rules about
+# message content still match the raw $CMD.
+shell_words() {
+	printf '%s\n' "$1" | awk -v sq="'" '
+		# st[1..sp]: S single quote, D double quote, P $( or ( inside a string.
+		# Only top-level code (sp == 0) is printed; quoted text collects in str.
+		function push(k) { st[++sp] = k; if (sp == 1) str = "" }
+		function pop() { if (--sp == 0) printf "%s", (str ~ /[[:space:]]/ ? "\"\"" : str) }
+		function out(s) { if (sp) str = str s; else printf "%s", s }
+		{
+			if (hd != "") {
+				t = $0
+				if (hdash) sub(/^\t+/, "", t)
+				if (t == hd) hd = ""
+				next
+			}
+			n = length($0); i = 1; pend = ""
+			while (i <= n) {
+				c = substr($0, i, 1); cur = sp ? st[sp] : "C"
+				if (cur == "S") { if (c == sq) pop(); else str = str c; i++; continue }
+				if (c == "\\") { out(substr($0, i, 2)); i += 2; continue }
+				if (cur == "D") {
+					if (c == "\"") pop()
+					else if (substr($0, i, 2) == "$(") { str = str "$("; push("P"); i++ }
+					else str = str c
+					i++; continue
+				}
+				if (c == sq) { push("S"); i++; continue }
+				if (c == "\"") { push("D"); i++; continue }
+				if (cur == "P" && c == "(") { str = str c; push("P"); i++; continue }
+				if (cur == "P" && c == ")") { str = str c; pop(); i++; continue }
+				if (substr($0, i, 3) == "<<<") { out("<<<"); i += 3; continue }
+				if (substr($0, i, 2) == "<<") {
+					i += 2; pdash = 0
+					if (substr($0, i, 1) == "-") { pdash = 1; i++ }
+					while (substr($0, i, 1) == " ") i++
+					qc = substr($0, i, 1)
+					if (qc == sq || qc == "\"") i++; else qc = ""
+					w = ""
+					while (i <= n && substr($0, i, 1) ~ /[A-Za-z0-9_]/) { w = w substr($0, i, 1); i++ }
+					if (qc != "" && substr($0, i, 1) == qc) i++
+					if (w ~ /^[A-Za-z_]/) { pend = w; hdash = pdash }
+					out("<<" w); continue
+				}
+				out(c); i++
+			}
+			out("\n")
+			if (pend != "") hd = pend
+		}'
+}
+
 check_bash() {
 	CMD=$(json_field '.tool_input.command')
 	[ -n "$CMD" ] || return 0
+	local WORDS
+	WORDS=$(shell_words "$CMD") || WORDS=$CMD
 
 	local git_re='(^|[[:space:];&|(])git[[:space:]]+'
 	local re
 
 	re="${git_re}checkout([[:space:]]|$)"
-	[[ "$CMD" =~ $re ]] &&
+	[[ "$WORDS" =~ $re ]] &&
 		deny "git checkout" "use git switch to change or create branches and git restore for files"
 
-	re="${git_re}-C([[:space:]]|$)"
-	[[ "$CMD" =~ $re ]] &&
-		deny "git -C" "run plain git from the repository root (the working directory persists between calls)"
-
-	re='(^|[;&|(][[:space:]]*)cd[[:space:]]+[^;&|]*[;&]+[[:space:]]*git([[:space:]]|$)'
-	[[ "$CMD" =~ $re ]] &&
-		deny "inline cd" "do not chain cd into git; run plain git from the repository root"
-
 	re="${git_re}worktree[[:space:]]+add[[:space:]]+(.*)"
-	[[ "$CMD" =~ $re ]] && check_worktree_add "${BASH_REMATCH[2]}"
+	[[ "$WORDS" =~ $re ]] && check_worktree_add "${BASH_REMATCH[2]}"
 
 	re="${git_re}switch[[:space:]]+(-c|-C|--create|--force-create)[[:space:]]+([^[:space:];&|]+)"
-	[[ "$CMD" =~ $re ]] && check_branch_name "${BASH_REMATCH[3]}"
+	[[ "$WORDS" =~ $re ]] && check_branch_name "${BASH_REMATCH[3]}"
 
 	re="${git_re}branch[[:space:]]+([^-[:space:]][^[:space:];&|]*)"
-	[[ "$CMD" =~ $re ]] && check_branch_name "${BASH_REMATCH[2]}"
+	[[ "$WORDS" =~ $re ]] && check_branch_name "${BASH_REMATCH[2]}"
 
 	re='(^|[[:space:];&|(])(git[[:space:]]+(commit|tag|notes)|gh[[:space:]]+(pr|issue))([[:space:]]|$)'
-	if [[ "$CMD" =~ $re ]]; then
+	if [[ "$WORDS" =~ $re ]]; then
 		re='Co-Authored-By:|Claude-Session:|Generated with \[Claude|claude\.ai/code/session'
 		[[ "$CMD" =~ $re ]] &&
 			deny "attribution" "no AI attribution or co-author footers in commits or pull requests"
 	fi
 
 	re='(^|[[:space:];&|(])gh[[:space:]]+pr[[:space:]]+comment([[:space:]]|$)'
-	[[ "$CMD" =~ $re ]] &&
+	[[ "$WORDS" =~ $re ]] &&
 		deny "gh pr comment" "post feedback as a review (gh pr review); the review flag carries the verdict"
 
 	# PR feedback has one entry point. Ad hoc GraphQL, the REST reviews
@@ -277,14 +347,14 @@ check_bash() {
 		deny "ad hoc PR feedback" "run node ~/.claude/scripts/pr-feedback.mjs [PR] for comments, reviews, and review threads; gh api repos/<o>/<r>/issues/<n>/comments is the only direct fetch (bot output)"
 
 	re='(^|[[:space:];&|(])gh[[:space:]]+pr[[:space:]]+(create|review|edit|merge)([[:space:]]|$)'
-	if [[ "$CMD" =~ $re ]]; then
+	if [[ "$WORDS" =~ $re ]]; then
 		re='(^|[^[:alnum:]_&])#[0-9]+'
 		[[ "$CMD" =~ $re ]] &&
 			deny "#N in PR text" "GitHub auto-links #N to issues and PRs; number items without the # sign"
 	fi
 
 	re='(^|[[:space:];&|(])gh[[:space:]]+pr[[:space:]]+create([[:space:]]|$)'
-	if [[ "$CMD" =~ $re ]] && is_work_repo; then
+	if [[ "$WORDS" =~ $re ]] && is_work_repo; then
 		local title
 		if [ -n "$WORK_PR_TITLE_RE" ] && title=$(opt_value '--title|-t'); then
 			[[ "$title" =~ $WORK_PR_TITLE_RE ]] ||

@@ -21,7 +21,6 @@ rule that has not fired in ninety days is retired from the hook and kept only as
 ## Git
 
 - Use `git switch` and `git restore`, never `git checkout` (hook-enforced).
-- Run plain git from the repository root: no `git -C`, no inline `cd` (hook-enforced).
 - No AI attribution or co-author footers on commits or pull requests (hook-enforced).
 
 ## PRs & reviews
