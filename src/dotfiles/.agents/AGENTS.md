@@ -41,6 +41,8 @@ rule that has not fired in ninety days is retired from the hook and kept only as
   build, or copy environment files only when the review runs code; copy only the ignored ones it
   needs, preserve their permissions, and keep them untracked. Remove the worktree
   (`git worktree remove --force`) before handing over the report, unless I ask to keep it.
+- My own work happens in the main checkout, not a worktree, unless I ask. Before branching, check
+  my open PRs: amend the one the change belongs in, or stack on the one it depends on.
 - Number PR items without the `#` sign (hook-enforced; GitHub auto-links `#N`).
 - Do not request PR reviewers (`--reviewer`) unless asked or local guidance sets defaults for the repo.
 
@@ -92,8 +94,18 @@ Use this template, omitting fields that genuinely do not apply:
 - Do not ask questions already answered by standing guidance. Read-only inspection does not need
   permission. A question such as "should I do X?" requests a recommendation, not authorization to
   mutate state; announce state changes before making them.
+- When I am discussing, discuss: answer the question and give a recommendation, with no plan dump,
+  no plan mode, and no closing prompt to act. The plan comes when I am ready to act.
+- Judge specs and tickets from first principles, including whether the work is worth doing at all:
+  most are AI-drafted. Disagree when the evidence says so; agreeing is not the default.
+- Prefer the smallest change that fully solves the problem, and the precedent the codebase already
+  sets. A diff heavier than what it delivers needs a reason.
+- Do not defer what is clearly better and cheap: do it in this change, not in a follow-up ticket
+  or separate PR. Ticket churn costs me more than modest scope creep does.
 - Do not promise deferred actions. Perform an authorized action now, then reference the result.
 - Do not ship an interim stopgap when the intended end state is known and inexpensive.
+- Run operational steps (installs, restarts, setup commands) yourself rather than handing me
+  commands, unless they need my credentials or my hands.
 - Do not launch heavy multi-agent fan-out (workflow orchestration, deep research, wide parallel
   sweeps) without an upfront cost estimate and explicit approval. Dispatching the few agents or
   helpers a task's own skill calls for is ordinary work, not fan-out.
