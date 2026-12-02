@@ -32,13 +32,12 @@ skill's directory: read it when the output has findings, skip it otherwise.
 | Output | Budget |
 | --- | --- |
 | Review / report | verdict-first topline + 1 line per finding, and nothing else: no section headings, no finding counts, no assessment of the work's character |
-| PR description | `## Not fixed` (first, or absent) → `## What changed` → `## Review`; one line per item; GitHub already renders the diff and file list, so don't retype either |
+| Anything a person reads elsewhere (PR body, ticket, comment, Slack reply) | a few plain sentences, the point first, readable by someone who never saw this session; no template headings, no empty sections, never retype what the diff or a link already shows |
 | PR review comment | finding lines only: no "overall looks good", no restating the diff |
 | Factual question | ≤ 3 lines |
 | "Did it work?" | first word yes / no / blocked, then the evidence in one line |
-| Implementation report | 1 line per file changed + 1 on verification + 1 on what's left (omit if nothing) |
+| Implementation report | short enough to take in at a glance, never a file-by-file tour; drop nothing unverified or left over |
 | Summary (doc, thread, investigation) | takeaway first, then one line per decision-changing fact; no chronology of how you read it |
-| Work item / ticket body | problem → evidence → expected vs actual, one line each; never restate what a linked diff or PR shows |
 | Anything else | shortest form that keeps every decision-changing fact |
 
 ## Everything else
@@ -46,6 +45,7 @@ skill's directory: read it when the output has findings, skip it otherwise.
 - **Raw markdown, copyable.** A report destined to be pasted elsewhere (review report, PR
   description, PR comment, tracker comment) is emitted as one fenced code block of raw markdown
   syntax: literal `##`, backticks, and bullets the user can copy verbatim, not rendered output.
+  Never wrap it in quote bars (`>`), which the user has to strip after pasting.
   Ordinary answers are rendered normally.
 - Answer first: no preamble, no postamble, no process narration, no self-assessment.
 - One structure per answer; say each fact once; code blocks only for copyable content.
