@@ -111,6 +111,9 @@ fi
 # ~/.config/mise/config.toml; auto-switches per project from
 # .nvmrc/.node-version/mise.toml on cd
 if command -v mise >/dev/null 2>&1; then
+	# Under src/dotfiles, the repo copy of this global config looks like an
+	# untrusted project config; trust it via the symlink's target
+	export MISE_TRUSTED_CONFIG_PATHS=${${:-$HOME/.config/mise/config.toml}:A}
 	eval "$(mise activate zsh)"
 elif [[ -s "$HOME/.nvm/nvm.sh" ]]; then
 	# Fallback: plain nvm (slow to load; install mise for fast startup)
@@ -128,6 +131,11 @@ zstyle ':completion:*' menu select                        # arrow-key completion
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' # case-insensitive matching
 setopt interactive_comments                               # allow # comments at the prompt
 setopt auto_cd                                            # a bare dir path cd's to it
+
+alias -g ...='../..'
+alias -g ....='../../..'
+alias -g .....='../../../..'
+alias -g ......='../../../../..'
 
 
 # MODERN CLI TOOLS
