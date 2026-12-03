@@ -45,6 +45,9 @@ rule that has not fired in ninety days is retired from the hook and kept only as
   my open PRs: amend the one the change belongs in, or stack on the one it depends on.
 - Number PR items without the `#` sign (hook-enforced; GitHub auto-links `#N`).
 - Do not request PR reviewers (`--reviewer`) unless asked or local guidance sets defaults for the repo.
+- Request reviewers once the PR is ready to review: on `gh pr create` when nothing will be added
+  afterward, otherwise with `gh pr edit --add-reviewer` after screenshots, attachments, and body
+  edits are in.
 
 ## declog
 
