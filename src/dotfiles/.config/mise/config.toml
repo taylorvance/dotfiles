@@ -3,3 +3,6 @@
 # `mise use -g <tool>@<version>` edits this file (through the symlink).
 [tools]
 node = "24"
+
+[settings]
+idiomatic_version_file_enable_tools = ["node"]
