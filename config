@@ -1,8 +1,10 @@
 .config/bat/config
 .config/ghostty/config.ghostty
+.config/ghostty/themes/spiny
 .config/git/ignore
 .config/mise/config.toml
 .config/nvim/README.md
+.config/nvim/colors/spiny.lua
 .config/nvim/init.vim
 .config/nvim/lazy-lock.json
 .config/nvim/lua/config/lazy.lua

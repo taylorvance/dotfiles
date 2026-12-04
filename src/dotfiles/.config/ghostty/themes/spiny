@@ -1,0 +1,35 @@
+# spiny: Texas spiny lizard on live oak bark and Hill Country limestone.
+# Keep in step with the palette in ~/.config/nvim/colors/spiny.lua.
+
+background = #2b2723
+foreground = #d8d0bc
+# Longhorn burnt orange, the one cultural accent
+cursor-color = #bf5700
+cursor-text = #1e1b18
+selection-background = #4a4339
+selection-foreground = #d8d0bc
+
+# black: bark shadow / dark loam
+palette = 0=#1e1b18
+palette = 8=#857b6c
+# red: Capitol sunset red granite
+palette = 1=#c4705a
+palette = 9=#d08a78
+# green: live oak leaf
+palette = 2=#8f9a5c
+palette = 10=#a9b47c
+# yellow: caliche ochre
+palette = 3=#c9a061
+palette = 11=#dcb87c
+# blue: lizard scales
+palette = 4=#7f9aa8
+palette = 12=#9fb6c2
+# magenta: Texas mountain laurel
+palette = 5=#9a7aa8
+palette = 13=#b59ac2
+# cyan: lizard scales, pale
+palette = 6=#8fb0aa
+palette = 14=#b0cbc6
+# white: limestone
+palette = 7=#b3ab98
+palette = 15=#e6dfcd
