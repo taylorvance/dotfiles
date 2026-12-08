@@ -16,6 +16,9 @@ fi
 # Fix for less v633+ treating Nerd Font icons (private-use Unicode) as non-printable
 # See: https://github.com/sharkdp/bat/issues/2578
 export LESSUTFCHARDEF=E000-F8FF:p,F0000-FFFFD:p,100000-10FFFD:p
+# Setting LESS stops git defaulting it to FRX, whose -X leaves paged output in
+# scrollback; -F still prints output that fits one screen
+export LESS=-FR
 # Custom scripts
 export PATH=$HOME/.local/bin:$PATH
 
