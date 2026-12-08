@@ -31,6 +31,7 @@
 	# vs upstream, per commit: did the patches change, or only the base? (post-rebase check)
 	dir = "!b=$(git default) && git range-diff \"origin/$b\" @{u} @"
 	l = log --graph --abbrev-commit --pretty='%C(auto)%h%d %s %Cgreen(%cr)%Creset %C(bold blue)<%an>%Creset'
+	lo = log -p --reverse @{u}..  # outgoing: each unpushed commit with its diff, oldest first
 	g = grep --break --heading --line-number
 	cfg = config --list
 
