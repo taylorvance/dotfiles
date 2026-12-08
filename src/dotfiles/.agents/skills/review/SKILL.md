@@ -51,11 +51,13 @@ Cite a line the diff changes. When the damage lands in untouched code, cite the 
 causes it and name the untouched spot in the text. No causal changed line means pre-existing: one
 line to the requester at most.
 
-Labels are the decision they drive: **P1** block the merge · **P2** fix warranted, wouldn't block ·
-**P3** worth mentioning. A P1 names a change to this diff, never a process step, and never rests on
-a guess about how the project deploys or releases. Label by how the change lands: a defect that a
-stacked PR fixes before anything ships, or that planned work makes moot, is not a blocker, and its
-line names that context. A clean branch is a valid result.
+Labels are the decision they drive: **P1** breaks something if it ships · **P2** a fix worth making
+before merge: a real defect with contained damage, or a cheap change the diff should carry ·
+**P3** nit: wording, a misplaced or slightly off comment, nothing a reader or runtime trips on.
+P1 and P2 both hold the merge; the split only ranks them. A P1 or P2 names a change to this diff,
+never a process step, and never rests on a guess about how the project deploys or releases. Label
+by how the change lands: a defect that a stacked PR fixes before anything ships, or that planned
+work makes moot, holds nothing, and its line names that context. A clean branch is a valid result.
 
 One finding per cause: merge duplicates, and report a shared cause once instead of its instances.
 Rank by severity, then impact. When a label is challenged later, re-derive it from this rubric, not
@@ -66,16 +68,22 @@ from the tone, and say whether it holds or was wrong.
 One pasteable block:
 
     ## Review: <PR number first, else whatever identifies the diff>
-    <verdict>[: what the list cannot show]
+    <verdict>[; what the list cannot show]
 
     1. P1 `file:line` - ...
 
-- The verdict is the `gh pr review` flag: `approve`, `request changes`, or `comment`. Any P1 means
-  request changes. When posting through `gh pr review`, drop the word, since the flag carries it.
+- The verdict answers "would I merge this as is?" and names what it takes to get there:
+    - `merge as is`: P3s or nothing. Posts with `--approve`.
+    - `merge after 1, 3`: the P2s, by number. Posts with `--request-changes`.
+    - `don't merge: 2`: the P1s, by number, with any P2s after them as `then 1, 3`. Posts with
+      `--request-changes`.
+    - `can't judge: <gap>`: a gap that leaves a would-be P1 or P2 unjudgeable. Posts with `--comment`.
+
+  A stack gets one verdict line per PR. When posting through `gh pr review`, drop the verdict line,
+  since the flag carries it.
 - Verification is yours to unblock: install, build, start the services the repo expects, seed the
   data. What still cannot run, judge with what you have, and weigh what the check would actually
-  catch. A best-effort approve is the normal outcome. `comment` is only for a gap that leaves a
-  would-be blocker unjudgeable, and the topline names it.
+  catch. An unrunnable check never by itself withholds a verdict.
 - The rest of the topline is earned only by what the list cannot show: where the risk concentrates,
   red CI and whether this diff caused it, a diff far heavier than what it delivers. Never summarize
   the change, preview or count findings, or judge the work's character, praise included.
