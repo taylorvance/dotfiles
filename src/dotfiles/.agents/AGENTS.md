@@ -10,6 +10,9 @@ brief bullet points.
 - Update documentation, internal help, README files, and agent guidance made stale by a change.
 - In TypeScript, prefer enums (or `as const` maps when enums are unavailable) for flags,
   constants, and state values unless the repository's style differs.
+- For a change repeated across many call sites (rename, API migration, argument reorder), use
+  `ast-grep --rewrite` when installed: preview the matches, then apply with `-U`. Call it
+  `ast-grep`, not `sg` (a different command on Linux). Keep rg for all other search.
 
 ## Hooks
 
