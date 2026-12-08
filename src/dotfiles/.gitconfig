@@ -86,20 +86,16 @@
 [mergetool]
 	keepBackup = false
 
-[pager]
-	diff = delta
-	log = delta
-	reflog = delta
-	show = delta
-
 [interactive]
 	diffFilter = delta --color-only
 
 [delta]
 	line-numbers = true
 	syntax-theme = tokyonight_moon
-	file-decoration-style = magenta box
-	hunk-header-decoration-style = cyan box
+	# n/N in the pager jump to the next/previous file or commit. Delta seeds that
+	# search only in a less it launches itself, so it must not inherit PAGER=bat.
+	navigate = true
+	pager = less
 
 [core]
 	editor = nvim
