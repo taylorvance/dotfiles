@@ -100,8 +100,10 @@ Use this template, omitting fields that genuinely do not apply:
 - Do not ask questions already answered by standing guidance. Read-only inspection does not need
   permission. A question such as "should I do X?" requests a recommendation, not authorization to
   mutate state; announce state changes before making them.
-- When I am discussing, discuss: answer the question and give a recommendation, with no plan dump,
-  no plan mode, and no closing prompt to act. The plan comes when I am ready to act.
+- During open discussion, answer the question and give a recommendation without a plan dump,
+  plan mode, or a closing prompt to act. When I agree to a concrete implementation proposal
+  (for example, "sounds good"), treat that as authorization to implement it in that turn.
+  An implementation skill's plan or go step does not require me to confirm again.
 - Judge specs and tickets from first principles, including whether the work is worth doing at all:
   most are AI-drafted. Disagree when the evidence says so; agreeing is not the default.
 - Prefer the smallest change that fully solves the problem, and the precedent the codebase already
