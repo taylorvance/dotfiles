@@ -31,7 +31,7 @@ skill's directory: read it when the output has findings, skip it otherwise.
 
 | Output | Budget |
 | --- | --- |
-| Review / report | verdict-first topline + 1 line per finding, and nothing else: no section headings, no finding counts, no assessment of the work's character |
+| Review / report | 1 line per finding, under a topline only for what the list cannot show, and nothing else: no section headings, no finding counts, no assessment of the work's character |
 | Anything a person reads elsewhere (PR body, ticket, comment, Slack reply) | a few plain sentences, the point first, readable by someone who never saw this session; no template headings, no empty sections, never retype what the diff or a link already shows |
 | PR review comment | finding lines only: no "overall looks good", no restating the diff |
 | Factual question | ≤ 3 lines |

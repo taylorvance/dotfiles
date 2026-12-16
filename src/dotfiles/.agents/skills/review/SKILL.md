@@ -21,8 +21,8 @@ Load the `terse` skill first (no skill loader: read its SKILL.md from the siblin
   and body, and fetch it when a tracker tool exists. A key you could not fetch is one line to the
   requester; a repo with no tracker is not a gap, since the commits are the intent.
 - The item is context, not the bar. Its criteria and "done when" checks are often machine-drafted
-  claims: review from first principles, test them against the code, and never let one set the
-  verdict.
+  claims: review from first principles, test them against the code, and never let one set a
+  label.
 
 ## 3. Reviewers
 
@@ -68,25 +68,21 @@ from the tone, and say whether it holds or was wrong.
 One pasteable block:
 
     ## Review: <PR number first, else whatever identifies the diff>
-    <verdict>[; what the list cannot show]
+    [what the list cannot show]
 
     1. P1 `file:line` - ...
 
-- The verdict answers "would I merge this as is?" and names what it takes to get there:
-    - `merge as is`: P3s or nothing. Posts with `--approve`.
-    - `merge after 1, 3`: the P2s, by number. Posts with `--request-changes`.
-    - `don't merge: 2`: the P1s, by number, with any P2s after them as `then 1, 3`. Posts with
-      `--request-changes`.
-    - `can't judge: <gap>`: a gap that leaves a would-be P1 or P2 unjudgeable. Posts with `--comment`.
-
-  A stack gets one verdict line per PR. When posting through `gh pr review`, drop the verdict line,
-  since the flag carries it.
+- No verdict line: the labels already say it. They set the posting flag: any P1 or P2 posts with
+  `--request-changes`, P3s or nothing with `--approve`. A clean branch is `No findings.` A stack
+  gets one block per PR.
 - Verification is yours to unblock: install, build, start the services the repo expects, seed the
   data. What still cannot run, judge with what you have, and weigh what the check would actually
-  catch. An unrunnable check never by itself withholds a verdict.
-- The rest of the topline is earned only by what the list cannot show: where the risk concentrates,
-  red CI and whether this diff caused it, a diff far heavier than what it delivers. Never summarize
-  the change, preview or count findings, or judge the work's character, praise included.
+  catch. Only a gap that leaves a would-be P1 or P2 unjudgeable earns `can't judge: <gap>`, which
+  posts with `--comment`.
+- The topline is earned only by what the list cannot show: that gap, where the risk concentrates,
+  red CI and whether this diff caused it, a diff far heavier than what it delivers. Otherwise omit
+  it. Never summarize the change, preview or count findings, or judge the work's character, praise
+  included.
 - Anything else earns a plain sentence after the list only when it would change what the author or
   requester does next. Never a section, a summary of the change, or what you checked and found
   sound. An unmet criterion is a finding only through a step-4 door.
